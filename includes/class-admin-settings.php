@@ -100,7 +100,7 @@ class Admin_Settings {
 		}
 
 		// Get config for current context.
-		$config          = $this->get_current_config( $apply_to, $active_role );
+		$config          = Menu_Manager::get_config( $apply_to, $active_role );
 		$menu_order      = $config['order'];
 		$hidden_items    = $config['hidden'];
 		$hidden_submenus = $config['hidden_submenus'];
@@ -118,6 +118,7 @@ class Admin_Settings {
 				'hiddenSubmenus' => $hidden_submenus,
 				'applyTo'        => $apply_to,
 				'activeRole'     => $active_role,
+				'quickHides'     => Menu_Manager::get_quick_hides(),
 				'standardRoles'  => $standard_roles,
 				'strings'        => array(
 					'unsaved'            => __( 'Unsaved changes', 'tidy-admin-menu' ),
@@ -139,50 +140,6 @@ class Admin_Settings {
 					'showAllSubs'        => __( 'Show all', 'tidy-admin-menu' ),
 				),
 			)
-		);
-	}
-
-	/**
-	 * Get menu order and hidden items based on current settings and active role.
-	 *
-	 * @param string $apply_to    The apply_to setting value.
-	 * @param string $active_role The active role being edited (for role mode).
-	 * @return array Array with 'order', 'hidden', and 'hidden_submenus' keys.
-	 */
-	private function get_current_config( $apply_to, $active_role = '' ) {
-		$menu_order      = array();
-		$hidden_items    = array();
-		$hidden_submenus = array();
-
-		if ( 'role' === $apply_to && ! empty( $active_role ) ) {
-			$role_config     = get_option( 'tidy_admin_menu_role_' . $active_role, array() );
-			$menu_order      = isset( $role_config['order'] ) ? $role_config['order'] : array();
-			$hidden_items    = isset( $role_config['hidden'] ) ? $role_config['hidden'] : array();
-			$hidden_submenus = isset( $role_config['hidden_submenus'] ) ? $role_config['hidden_submenus'] : array();
-		} elseif ( 'user' === $apply_to ) {
-			$menu_order      = get_user_meta( get_current_user_id(), 'tidy_admin_menu_order', true );
-			$hidden_items    = get_user_meta( get_current_user_id(), 'tidy_admin_menu_hidden', true );
-			$hidden_submenus = get_user_meta( get_current_user_id(), 'tidy_admin_menu_hidden_submenus', true );
-		} else {
-			$menu_order      = get_option( 'tidy_admin_menu_order', array() );
-			$hidden_items    = get_option( 'tidy_admin_menu_hidden', array() );
-			$hidden_submenus = get_option( 'tidy_admin_menu_hidden_submenus', array() );
-		}
-
-		if ( ! is_array( $menu_order ) ) {
-			$menu_order = array();
-		}
-		if ( ! is_array( $hidden_items ) ) {
-			$hidden_items = array();
-		}
-		if ( ! is_array( $hidden_submenus ) ) {
-			$hidden_submenus = array();
-		}
-
-		return array(
-			'order'           => $menu_order,
-			'hidden'          => $hidden_items,
-			'hidden_submenus' => $hidden_submenus,
 		);
 	}
 
@@ -227,17 +184,39 @@ class Admin_Settings {
 		$unmanageable_items = Menu_Manager::get_unmanageable_menu_items();
 
 		// Get config for current context.
-		$config          = $this->get_current_config( $apply_to, $active_role );
+		$config          = Menu_Manager::get_config( $apply_to, $active_role );
 		$menu_order      = $config['order'];
 		$hidden_items    = $config['hidden'];
 		$hidden_submenus = $config['hidden_submenus'];
 
+		// Saved slugs can differ from the listed ones in encoding only.
+		$menu_order      = array_map( array( Menu_Manager::class, 'normalize_slug' ), $menu_order );
+		$hidden_items    = array_map( array( Menu_Manager::class, 'normalize_slug' ), $hidden_items );
+		$submenu_parents = array_map( array( Menu_Manager::class, 'normalize_slug' ), array_keys( $hidden_submenus ) );
+		$hidden_submenus = array_combine( $submenu_parents, array_values( $hidden_submenus ) );
+		foreach ( $hidden_submenus as $parent_slug => $submenu_slugs ) {
+			$hidden_submenus[ $parent_slug ] = array_map( array( Menu_Manager::class, 'normalize_slug' ), (array) $submenu_slugs );
+		}
+
+		// A role without its own configuration uses the "All users" one.
+		$is_inherited = 'role' === $apply_to && '' !== $active_role
+			&& ! get_option( 'tidy_admin_menu_role_' . $active_role )
+			&& array_filter( $config );
+
 		// Get all submenu items for the settings page.
 		$all_submenus = Menu_Manager::get_all_submenu_items( $active_role );
 
-		// The global $menu only holds separators from the current user's own
-		// config. When editing another role, add that role's separators so
-		// saving doesn't drop them.
+		// The global $menu holds the separators from the current user's own
+		// config. When editing another role, swap them for that role's, so
+		// saving neither copies the first nor drops the second.
+		$menu_items = array_values(
+			array_filter(
+				$menu_items,
+				function ( $item ) use ( $menu_order ) {
+					return ! Menu_Manager::is_added_separator( $item['slug'] ) || in_array( $item['slug'], $menu_order, true );
+				}
+			)
+		);
 		$listed_slugs = wp_list_pluck( $menu_items, 'slug' );
 		foreach ( $menu_order as $slug ) {
 			if ( preg_match( '/^separator\d+$/', $slug ) && ! in_array( $slug, $listed_slugs, true ) ) {
@@ -280,6 +259,12 @@ class Admin_Settings {
 			<?php if ( 'role' === $apply_to && empty( $active_role ) ) : ?>
 				<div class="notice notice-warning">
 					<p><?php esc_html_e( 'No users have a standard WordPress role, so there is no role to configure. Choose "All users" or "Current user only" under "Apply settings to".', 'tidy-admin-menu' ); ?></p>
+				</div>
+			<?php endif; ?>
+
+			<?php if ( $is_inherited ) : ?>
+				<div class="notice notice-info">
+					<p><?php esc_html_e( 'This role has no menu of its own yet, so it uses the "All users" menu shown here. Save to give it its own.', 'tidy-admin-menu' ); ?></p>
 				</div>
 			<?php endif; ?>
 
@@ -345,7 +330,7 @@ class Admin_Settings {
 						</label>
 					</div>
 
-					<ul id="tidy-menu-list" class="tidy-menu-list" role="listbox" aria-label="<?php esc_attr_e( 'Admin menu items', 'tidy-admin-menu' ); ?>">
+					<ul id="tidy-menu-list" class="tidy-menu-list" aria-label="<?php esc_attr_e( 'Admin menu items', 'tidy-admin-menu' ); ?>">
 						<?php foreach ( $menu_items as $item ) : ?>
 							<?php
 							$is_hidden    = in_array( $item['slug'], $hidden_items, true );
@@ -365,8 +350,6 @@ class Admin_Settings {
 							?>
 							<li class="tidy-menu-item<?php echo $item['is_separator'] ? ' tidy-separator-item' : ''; ?><?php echo $is_hidden ? ' tidy-is-hidden' : ''; ?><?php echo $has_subs ? ' tidy-has-submenu' : ''; ?><?php echo $all_subs_hidden ? ' tidy-all-subs-hidden' : ''; ?>"
 								data-slug="<?php echo esc_attr( $item['slug'] ); ?>"
-								role="option"
-								aria-selected="false"
 								tabindex="0">
 
 								<span class="tidy-drag-handle" aria-hidden="true">
@@ -461,6 +444,7 @@ class Admin_Settings {
 						<?php esc_html_e( 'Tip: Use keyboard arrows with Alt key to reorder items.', 'tidy-admin-menu' ); ?>
 					</p>
 
+					<?php $is_editor_in_tools = 'tools.php' === Menu_Manager::get_quick_hides()['hide_theme_editor']['parent']; ?>
 					<div class="tidy-extra-options">
 						<label>
 							<input type="checkbox" id="tidy-hide-collapse-menu" <?php checked( ! empty( $settings['hide_collapse_menu'] ) ); ?>>
@@ -472,17 +456,17 @@ class Admin_Settings {
 						<div class="tidy-extra-option">
 							<label>
 								<input type="checkbox" id="tidy-hide-theme-editor" <?php checked( ! empty( $settings['hide_theme_editor'] ) ); ?>>
-								<?php esc_html_e( 'Appearance → Theme File Editor', 'tidy-admin-menu' ); ?>
+								<?php echo $is_editor_in_tools ? esc_html__( 'Tools → Theme File Editor', 'tidy-admin-menu' ) : esc_html__( 'Appearance → Theme File Editor', 'tidy-admin-menu' ); ?>
 							</label>
-							<p class="description"><?php esc_html_e( 'Hides direct theme code editing — a common security recommendation.', 'tidy-admin-menu' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Hides the menu link only. To block file editing, set DISALLOW_FILE_EDIT to true in wp-config.php.', 'tidy-admin-menu' ); ?></p>
 						</div>
 
 						<div class="tidy-extra-option">
 							<label>
 								<input type="checkbox" id="tidy-hide-plugin-editor" <?php checked( ! empty( $settings['hide_plugin_editor'] ) ); ?>>
-								<?php esc_html_e( 'Plugins → Plugin File Editor', 'tidy-admin-menu' ); ?>
+								<?php echo $is_editor_in_tools ? esc_html__( 'Tools → Plugin File Editor', 'tidy-admin-menu' ) : esc_html__( 'Plugins → Plugin File Editor', 'tidy-admin-menu' ); ?>
 							</label>
-							<p class="description"><?php esc_html_e( 'Hides direct plugin code editing — a common security recommendation.', 'tidy-admin-menu' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Hides the menu link only. To block file editing, set DISALLOW_FILE_EDIT to true in wp-config.php.', 'tidy-admin-menu' ); ?></p>
 						</div>
 
 						<div class="tidy-extra-option">
@@ -490,7 +474,7 @@ class Admin_Settings {
 								<input type="checkbox" id="tidy-hide-available-tools" <?php checked( ! empty( $settings['hide_available_tools'] ) ); ?>>
 								<?php esc_html_e( 'Tools → Available Tools', 'tidy-admin-menu' ); ?>
 							</label>
-							<p class="description"><?php esc_html_e( 'Removes the mostly empty Available Tools page — rarely useful in modern WordPress.', 'tidy-admin-menu' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Hides the link to the mostly empty Available Tools page. The Tools menu itself still opens it.', 'tidy-admin-menu' ); ?></p>
 						</div>
 
 						<div class="tidy-extra-option">

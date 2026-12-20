@@ -69,37 +69,37 @@ class Ajax_Handler {
 	}
 
 	/**
-	 * Sanitize hidden submenus from POST data.
+	 * Sanitize a list of menu slugs.
 	 *
+	 * @param array $slugs Raw slugs.
+	 * @return array Sanitized slugs, without empty ones.
+	 */
+	private function sanitize_slug_list( $slugs ) {
+		return array_values( array_filter( array_map( array( $this, 'sanitize_menu_slug' ), $slugs ) ) );
+	}
+
+	/**
+	 * Sanitize hidden submenus.
+	 *
+	 * @param mixed $raw Decoded, unslashed data.
 	 * @return array Sanitized associative array of parent_slug => array of submenu slugs.
 	 */
-	private function sanitize_hidden_submenus() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified in verify_request(), JSON decoded and sanitized per-item below.
-		$raw = isset( $_POST['hidden_submenus'] ) ? wp_unslash( $_POST['hidden_submenus'] ) : '{}';
-
-		if ( ! is_string( $raw ) ) {
-			return array();
-		}
-
-		$decoded = json_decode( $raw, true );
-
-		if ( ! is_array( $decoded ) ) {
-			return array();
-		}
-
+	private function sanitize_hidden_submenus( $raw ) {
 		$sanitized = array();
-		foreach ( $decoded as $parent_slug => $submenu_slugs ) {
+
+		if ( ! is_array( $raw ) ) {
+			return $sanitized;
+		}
+
+		foreach ( $raw as $parent_slug => $submenu_slugs ) {
 			$parent_slug = $this->sanitize_menu_slug( $parent_slug );
 			if ( empty( $parent_slug ) || ! is_array( $submenu_slugs ) ) {
 				continue;
 			}
 
-			$sanitized_slugs = array_map( array( $this, 'sanitize_menu_slug' ), $submenu_slugs );
-			$sanitized_slugs = array_filter( $sanitized_slugs );
-			$sanitized_slugs = array_values( $sanitized_slugs );
-
-			if ( ! empty( $sanitized_slugs ) ) {
-				$sanitized[ $parent_slug ] = $sanitized_slugs;
+			$submenu_slugs = $this->sanitize_slug_list( $submenu_slugs );
+			if ( ! empty( $submenu_slugs ) ) {
+				$sanitized[ $parent_slug ] = $submenu_slugs;
 			}
 		}
 
@@ -107,19 +107,27 @@ class Ajax_Handler {
 	}
 
 	/**
-	 * Get storage method based on settings.
+	 * Get the role being edited from the request. Sends a JSON error if it isn't valid.
 	 *
-	 * @return string 'option', 'user', or 'role'.
+	 * @return string Role slug.
 	 */
-	private function get_storage_method() {
-		$settings = get_option( 'tidy_admin_menu_settings', array() );
-		$apply_to = isset( $settings['apply_to'] ) ? $settings['apply_to'] : 'all';
+	private function get_posted_role() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_request().
+		$role = isset( $_POST['role'] ) ? sanitize_text_field( wp_unslash( $_POST['role'] ) ) : '';
+		$this->require_role( $role );
+		return $role;
+	}
 
-		if ( 'role' === $apply_to ) {
-			return 'role';
+	/**
+	 * Send a JSON error unless the role exists and can access the admin.
+	 *
+	 * @param string $role Role slug.
+	 */
+	private function require_role( $role ) {
+		$configurable_roles = Menu_Manager::get_configurable_roles();
+		if ( empty( $role ) || ! isset( $configurable_roles[ $role ] ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid role specified.', 'tidy-admin-menu' ) ) );
 		}
-
-		return 'user' === $apply_to ? 'user' : 'option';
 	}
 
 	/**
@@ -136,11 +144,6 @@ class Ajax_Handler {
 			wp_send_json_error( array( 'message' => __( 'Invalid data format.', 'tidy-admin-menu' ) ) );
 		}
 
-		// Sanitize order.
-		$sanitized_order = array_map( array( $this, 'sanitize_menu_slug' ), $order );
-		$sanitized_order = array_filter( $sanitized_order );
-		$sanitized_order = array_values( $sanitized_order );
-
 		// Get and sanitize hidden items.
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified in verify_request(), sanitized per-item below.
 		$hidden = isset( $_POST['hidden'] ) ? wp_unslash( $_POST['hidden'] ) : array();
@@ -149,45 +152,20 @@ class Ajax_Handler {
 			wp_send_json_error( array( 'message' => __( 'Invalid data format.', 'tidy-admin-menu' ) ) );
 		}
 
-		// Sanitize hidden.
-		$sanitized_hidden = array_map( array( $this, 'sanitize_menu_slug' ), $hidden );
-		$sanitized_hidden = array_filter( $sanitized_hidden );
-		$sanitized_hidden = array_values( $sanitized_hidden );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified in verify_request(), JSON decoded and sanitized per-item below.
+		$hidden_submenus = isset( $_POST['hidden_submenus'] ) ? wp_unslash( $_POST['hidden_submenus'] ) : '';
 
-		// Get and sanitize hidden submenu items.
-		$sanitized_hidden_submenus = $this->sanitize_hidden_submenus();
+		$apply_to = Menu_Manager::get_apply_to();
 
-		$storage_method = $this->get_storage_method();
-
-		// Save based on storage method.
-		if ( 'role' === $storage_method ) {
-			// Get the role being edited.
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_request().
-			$role = isset( $_POST['role'] ) ? sanitize_text_field( wp_unslash( $_POST['role'] ) ) : '';
-
-			// Validate role exists.
-			$configurable_roles = Menu_Manager::get_configurable_roles();
-			if ( empty( $role ) || ! isset( $configurable_roles[ $role ] ) ) {
-				wp_send_json_error( array( 'message' => __( 'Invalid role specified.', 'tidy-admin-menu' ) ) );
-			}
-
-			// Save role-specific config.
-			$role_config = array(
-				'order'           => $sanitized_order,
-				'hidden'          => $sanitized_hidden,
-				'hidden_submenus' => $sanitized_hidden_submenus,
-			);
-			update_option( 'tidy_admin_menu_role_' . $role, $role_config, false );
-
-		} elseif ( 'user' === $storage_method ) {
-			update_user_meta( get_current_user_id(), 'tidy_admin_menu_order', $sanitized_order );
-			update_user_meta( get_current_user_id(), 'tidy_admin_menu_hidden', $sanitized_hidden );
-			update_user_meta( get_current_user_id(), 'tidy_admin_menu_hidden_submenus', $sanitized_hidden_submenus );
-		} else {
-			update_option( 'tidy_admin_menu_order', $sanitized_order, false );
-			update_option( 'tidy_admin_menu_hidden', $sanitized_hidden, false );
-			update_option( 'tidy_admin_menu_hidden_submenus', $sanitized_hidden_submenus, false );
-		}
+		Menu_Manager::save_config(
+			$apply_to,
+			'role' === $apply_to ? $this->get_posted_role() : '',
+			array(
+				'order'           => $this->sanitize_slug_list( $order ),
+				'hidden'          => $this->sanitize_slug_list( $hidden ),
+				'hidden_submenus' => $this->sanitize_hidden_submenus( is_string( $hidden_submenus ) ? json_decode( $hidden_submenus, true ) : array() ),
+			)
+		);
 
 		// Save extra options (global settings, not per-role/user).
 		$settings = get_option( 'tidy_admin_menu_settings', array() );
@@ -235,31 +213,8 @@ class Ajax_Handler {
 	public function reset_menu() {
 		$this->verify_request();
 
-		$storage_method = $this->get_storage_method();
-
-		// Delete stored order and hidden items.
-		if ( 'role' === $storage_method ) {
-			// Get the role being reset.
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_request().
-			$role = isset( $_POST['role'] ) ? sanitize_text_field( wp_unslash( $_POST['role'] ) ) : '';
-
-			// Validate role exists.
-			$configurable_roles = Menu_Manager::get_configurable_roles();
-			if ( empty( $role ) || ! isset( $configurable_roles[ $role ] ) ) {
-				wp_send_json_error( array( 'message' => __( 'Invalid role specified.', 'tidy-admin-menu' ) ) );
-			}
-
-			delete_option( 'tidy_admin_menu_role_' . $role );
-
-		} elseif ( 'user' === $storage_method ) {
-			delete_user_meta( get_current_user_id(), 'tidy_admin_menu_order' );
-			delete_user_meta( get_current_user_id(), 'tidy_admin_menu_hidden' );
-			delete_user_meta( get_current_user_id(), 'tidy_admin_menu_hidden_submenus' );
-		} else {
-			delete_option( 'tidy_admin_menu_order' );
-			delete_option( 'tidy_admin_menu_hidden' );
-			delete_option( 'tidy_admin_menu_hidden_submenus' );
-		}
+		$apply_to = Menu_Manager::get_apply_to();
+		Menu_Manager::reset_config( $apply_to, 'role' === $apply_to ? $this->get_posted_role() : '' );
 
 		wp_send_json_success( array( 'message' => __( 'Menu reset to default.', 'tidy-admin-menu' ) ) );
 	}
@@ -277,28 +232,12 @@ class Ajax_Handler {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_request().
 		$export_role = isset( $_POST['role'] ) ? sanitize_text_field( wp_unslash( $_POST['role'] ) ) : '';
 
-		if ( 'role' === $apply_to && ! empty( $export_role ) ) {
-			// Export specific role config.
-			$role_config     = get_option( 'tidy_admin_menu_role_' . $export_role, array() );
-			$order           = isset( $role_config['order'] ) ? $role_config['order'] : array();
-			$hidden          = isset( $role_config['hidden'] ) ? $role_config['hidden'] : array();
-			$hidden_submenus = isset( $role_config['hidden_submenus'] ) ? $role_config['hidden_submenus'] : array();
-		} elseif ( 'user' === $apply_to ) {
-			$order           = get_user_meta( get_current_user_id(), 'tidy_admin_menu_order', true );
-			$hidden          = get_user_meta( get_current_user_id(), 'tidy_admin_menu_hidden', true );
-			$hidden_submenus = get_user_meta( get_current_user_id(), 'tidy_admin_menu_hidden_submenus', true );
-		} else {
-			$order           = get_option( 'tidy_admin_menu_order', array() );
-			$hidden          = get_option( 'tidy_admin_menu_hidden', array() );
-			$hidden_submenus = get_option( 'tidy_admin_menu_hidden_submenus', array() );
-		}
-
-		$config = array(
-			'version'         => TIDY_ADMIN_MENU_VERSION,
-			'settings'        => $settings,
-			'order'           => is_array( $order ) ? $order : array(),
-			'hidden'          => is_array( $hidden ) ? $hidden : array(),
-			'hidden_submenus' => is_array( $hidden_submenus ) ? $hidden_submenus : array(),
+		$config = array_merge(
+			array(
+				'version'  => TIDY_ADMIN_MENU_VERSION,
+				'settings' => $settings,
+			),
+			Menu_Manager::get_config( $apply_to, $export_role )
 		);
 
 		// Include role in export if applicable.
@@ -334,77 +273,54 @@ class Ajax_Handler {
 			wp_send_json_error( array( 'message' => __( 'Invalid configuration format.', 'tidy-admin-menu' ) ) );
 		}
 
-		// Sanitize order.
-		$order = array_map( array( $this, 'sanitize_menu_slug' ), (array) $data['order'] );
-		$order = array_filter( $order );
-		$order = array_values( $order );
+		$config = array(
+			'order'           => $this->sanitize_slug_list( (array) $data['order'] ),
+			'hidden'          => $this->sanitize_slug_list( (array) $data['hidden'] ),
+			// Optional, older exports may not have this.
+			'hidden_submenus' => $this->sanitize_hidden_submenus( isset( $data['hidden_submenus'] ) ? $data['hidden_submenus'] : array() ),
+		);
 
-		// Sanitize hidden.
-		$hidden = array_map( array( $this, 'sanitize_menu_slug' ), (array) $data['hidden'] );
-		$hidden = array_filter( $hidden );
-		$hidden = array_values( $hidden );
+		$apply_to = Menu_Manager::get_apply_to();
 
-		// Sanitize hidden submenus (optional - older exports may not have this).
-		$hidden_submenus = array();
-		if ( isset( $data['hidden_submenus'] ) && is_array( $data['hidden_submenus'] ) ) {
-			foreach ( $data['hidden_submenus'] as $parent_slug => $submenu_slugs ) {
-				$parent_slug = $this->sanitize_menu_slug( $parent_slug );
-				if ( empty( $parent_slug ) || ! is_array( $submenu_slugs ) ) {
-					continue;
-				}
-				$sanitized_slugs = array_map( array( $this, 'sanitize_menu_slug' ), $submenu_slugs );
-				$sanitized_slugs = array_filter( $sanitized_slugs );
-				$sanitized_slugs = array_values( $sanitized_slugs );
-				if ( ! empty( $sanitized_slugs ) ) {
-					$hidden_submenus[ $parent_slug ] = $sanitized_slugs;
-				}
-			}
-		}
-
-		// Get the role to import into (if in role mode).
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in verify_request().
-		$import_role    = isset( $_POST['role'] ) ? sanitize_text_field( wp_unslash( $_POST['role'] ) ) : '';
-		$storage_method = $this->get_storage_method();
-
-		// Save based on storage method.
-		if ( 'role' === $storage_method ) {
-			// Validate role exists. Without this, an empty role fell through
-			// and overwrote the global options.
-			$configurable_roles = Menu_Manager::get_configurable_roles();
-			if ( empty( $import_role ) || ! isset( $configurable_roles[ $import_role ] ) ) {
-				wp_send_json_error( array( 'message' => __( 'Invalid role specified.', 'tidy-admin-menu' ) ) );
-			}
-
-			// Save role-specific config.
-			$role_config = array(
-				'order'           => $order,
-				'hidden'          => $hidden,
-				'hidden_submenus' => $hidden_submenus,
+		// In role mode, any file is imported into the role being edited and the
+		// global settings stay as they are.
+		if ( 'role' === $apply_to ) {
+			$role = $this->get_posted_role();
+			Menu_Manager::save_config( 'role', $role, $config );
+			wp_send_json_success(
+				array(
+					'message' => __( 'Configuration imported successfully.', 'tidy-admin-menu' ),
+					'role'    => $role,
+				)
 			);
-			update_option( 'tidy_admin_menu_role_' . $import_role, $role_config, false );
-
-		} elseif ( 'user' === $storage_method ) {
-			update_user_meta( get_current_user_id(), 'tidy_admin_menu_order', $order );
-			update_user_meta( get_current_user_id(), 'tidy_admin_menu_hidden', $hidden );
-			update_user_meta( get_current_user_id(), 'tidy_admin_menu_hidden_submenus', $hidden_submenus );
-		} else {
-			update_option( 'tidy_admin_menu_order', $order, false );
-			update_option( 'tidy_admin_menu_hidden', $hidden, false );
-			update_option( 'tidy_admin_menu_hidden_submenus', $hidden_submenus, false );
 		}
 
-		// Import settings if provided (but only if not in role mode - role mode doesn't change global settings).
-		if ( 'role' !== $storage_method && isset( $data['settings'] ) && is_array( $data['settings'] ) ) {
-			$apply_to = isset( $data['settings']['apply_to'] ) ? sanitize_text_field( $data['settings']['apply_to'] ) : 'all';
+		$role         = '';
+		$has_settings = isset( $data['settings'] ) && is_array( $data['settings'] );
+
+		// The import switches to the mode in the file, so the configuration has
+		// to go where that mode reads it.
+		if ( $has_settings ) {
+			$apply_to = isset( $data['settings']['apply_to'] ) ? $data['settings']['apply_to'] : 'all';
 			if ( ! in_array( $apply_to, array( 'all', 'user', 'role' ), true ) ) {
 				$apply_to = 'all';
 			}
 
+			// Without a role, the file holds the "All users" menu that roles fall back to.
+			if ( 'role' === $apply_to && isset( $data['role'] ) ) {
+				$role = is_string( $data['role'] ) ? sanitize_text_field( $data['role'] ) : '';
+				$this->require_role( $role );
+			}
+		}
+
+		Menu_Manager::save_config( $apply_to, $role, $config );
+
+		if ( $has_settings ) {
 			// Merge into existing settings so options missing from older exports survive.
 			$settings             = get_option( 'tidy_admin_menu_settings', array() );
 			$settings['apply_to'] = $apply_to;
 
-			$extra_options = array( 'hide_collapse_menu', 'hide_theme_editor', 'hide_plugin_editor', 'hide_available_tools', 'hide_privacy', 'hide_customize' );
+			$extra_options = array_merge( array( 'hide_collapse_menu' ), array_keys( Menu_Manager::get_quick_hides() ) );
 			foreach ( $extra_options as $key ) {
 				if ( isset( $data['settings'][ $key ] ) ) {
 					$settings[ $key ] = (bool) $data['settings'][ $key ];
@@ -414,6 +330,11 @@ class Ajax_Handler {
 			update_option( 'tidy_admin_menu_settings', $settings, true );
 		}
 
-		wp_send_json_success( array( 'message' => __( 'Configuration imported successfully.', 'tidy-admin-menu' ) ) );
+		wp_send_json_success(
+			array(
+				'message' => __( 'Configuration imported successfully.', 'tidy-admin-menu' ),
+				'role'    => $role,
+			)
+		);
 	}
 }

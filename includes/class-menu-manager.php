@@ -39,9 +39,22 @@ class Menu_Manager {
 	private $hidden_submenus = null;
 
 	/**
+	 * Separators this plugin added to $menu on this request.
+	 *
+	 * @var string[]
+	 */
+	private static $added_separators = array();
+
+	/**
 	 * Constructor.
 	 */
 	public function __construct() {
+		// The network and user admin have their own menus, which a site's
+		// configuration doesn't describe.
+		if ( is_network_admin() || is_user_admin() ) {
+			return;
+		}
+
 		// Enable custom menu order only if user has configured one.
 		add_filter( 'custom_menu_order', array( $this, 'should_use_custom_order' ) );
 
@@ -54,8 +67,8 @@ class Menu_Manager {
 		// Hide menu items.
 		add_action( 'admin_menu', array( $this, 'hide_menu_items' ), 999 );
 
-		// Remove submenu items.
-		add_action( 'admin_menu', array( $this, 'remove_submenu_items' ), 999 );
+		// Hide submenu items.
+		add_action( 'admin_menu', array( $this, 'hide_submenu_items' ), 999 );
 
 		// Add Show All toggle to admin menu.
 		add_action( 'adminmenu', array( $this, 'render_show_all_toggle' ) );
@@ -85,36 +98,7 @@ class Menu_Manager {
 	 * @return array Menu order array.
 	 */
 	public function get_menu_order() {
-		if ( null !== $this->menu_order ) {
-			return $this->menu_order;
-		}
-
-		$settings = get_option( 'tidy_admin_menu_settings', array() );
-		$apply_to = isset( $settings['apply_to'] ) ? $settings['apply_to'] : 'all';
-
-		if ( 'role' === $apply_to ) {
-			// Get role-specific config.
-			$role = self::get_user_primary_role();
-			if ( $role ) {
-				$role_config = get_option( 'tidy_admin_menu_role_' . $role, array() );
-				if ( ! empty( $role_config ) && isset( $role_config['order'] ) ) {
-					$this->menu_order = $role_config['order'];
-				}
-			}
-			// Fall back to global if no role config.
-			if ( null === $this->menu_order ) {
-				$this->menu_order = get_option( 'tidy_admin_menu_order', array() );
-			}
-		} elseif ( 'user' === $apply_to ) {
-			$this->menu_order = get_user_meta( get_current_user_id(), 'tidy_admin_menu_order', true );
-		} else {
-			$this->menu_order = get_option( 'tidy_admin_menu_order', array() );
-		}
-
-		if ( ! is_array( $this->menu_order ) ) {
-			$this->menu_order = array();
-		}
-
+		$this->load_config();
 		return $this->menu_order;
 	}
 
@@ -124,36 +108,7 @@ class Menu_Manager {
 	 * @return array Hidden items array.
 	 */
 	public function get_hidden_items() {
-		if ( null !== $this->hidden_items ) {
-			return $this->hidden_items;
-		}
-
-		$settings = get_option( 'tidy_admin_menu_settings', array() );
-		$apply_to = isset( $settings['apply_to'] ) ? $settings['apply_to'] : 'all';
-
-		if ( 'role' === $apply_to ) {
-			// Get role-specific config.
-			$role = self::get_user_primary_role();
-			if ( $role ) {
-				$role_config = get_option( 'tidy_admin_menu_role_' . $role, array() );
-				if ( ! empty( $role_config ) && isset( $role_config['hidden'] ) ) {
-					$this->hidden_items = $role_config['hidden'];
-				}
-			}
-			// Fall back to global if no role config.
-			if ( null === $this->hidden_items ) {
-				$this->hidden_items = get_option( 'tidy_admin_menu_hidden', array() );
-			}
-		} elseif ( 'user' === $apply_to ) {
-			$this->hidden_items = get_user_meta( get_current_user_id(), 'tidy_admin_menu_hidden', true );
-		} else {
-			$this->hidden_items = get_option( 'tidy_admin_menu_hidden', array() );
-		}
-
-		if ( ! is_array( $this->hidden_items ) ) {
-			$this->hidden_items = array();
-		}
-
+		$this->load_config();
 		return $this->hidden_items;
 	}
 
@@ -163,36 +118,144 @@ class Menu_Manager {
 	 * @return array Associative array of parent_slug => array of hidden submenu slugs.
 	 */
 	public function get_hidden_submenus() {
-		if ( null !== $this->hidden_submenus ) {
-			return $this->hidden_submenus;
-		}
-
-		$settings = get_option( 'tidy_admin_menu_settings', array() );
-		$apply_to = isset( $settings['apply_to'] ) ? $settings['apply_to'] : 'all';
-
-		if ( 'role' === $apply_to ) {
-			$role = self::get_user_primary_role();
-			if ( $role ) {
-				$role_config = get_option( 'tidy_admin_menu_role_' . $role, array() );
-				if ( ! empty( $role_config ) && isset( $role_config['hidden_submenus'] ) ) {
-					$this->hidden_submenus = $role_config['hidden_submenus'];
-				}
-			}
-			// Fall back to global if no role config.
-			if ( null === $this->hidden_submenus ) {
-				$this->hidden_submenus = get_option( 'tidy_admin_menu_hidden_submenus', array() );
-			}
-		} elseif ( 'user' === $apply_to ) {
-			$this->hidden_submenus = get_user_meta( get_current_user_id(), 'tidy_admin_menu_hidden_submenus', true );
-		} else {
-			$this->hidden_submenus = get_option( 'tidy_admin_menu_hidden_submenus', array() );
-		}
-
-		if ( ! is_array( $this->hidden_submenus ) ) {
-			$this->hidden_submenus = array();
-		}
-
+		$this->load_config();
 		return $this->hidden_submenus;
+	}
+
+	/**
+	 * Load the configuration that applies to the current user, once per request.
+	 */
+	private function load_config() {
+		if ( null !== $this->menu_order ) {
+			return;
+		}
+
+		$apply_to = self::get_apply_to();
+		$role     = 'role' === $apply_to ? (string) self::get_user_primary_role() : '';
+		$config   = self::get_config( $apply_to, $role );
+
+		$this->menu_order      = $config['order'];
+		$this->hidden_items    = $config['hidden'];
+		$this->hidden_submenus = $config['hidden_submenus'];
+	}
+
+	/**
+	 * Get who the settings apply to.
+	 *
+	 * @return string 'all', 'user' or 'role'.
+	 */
+	public static function get_apply_to() {
+		$settings = get_option( 'tidy_admin_menu_settings', array() );
+		return isset( $settings['apply_to'] ) ? $settings['apply_to'] : 'all';
+	}
+
+	/**
+	 * Read a stored configuration.
+	 *
+	 * The sidebar, the settings page and the export all read through here, so
+	 * they can't disagree about what applies. A role without its own
+	 * configuration uses the "All users" one.
+	 *
+	 * @param string $apply_to 'all', 'user' or 'role'.
+	 * @param string $role     Role slug, for role mode.
+	 * @return array Array with 'order', 'hidden' and 'hidden_submenus' keys.
+	 */
+	public static function get_config( $apply_to, $role = '' ) {
+		$role_config = 'role' === $apply_to && '' !== $role ? get_option( 'tidy_admin_menu_role_' . $role, array() ) : array();
+		$config      = array();
+
+		foreach ( array( 'order', 'hidden', 'hidden_submenus' ) as $key ) {
+			if ( 'user' === $apply_to ) {
+				// On multisite this prefers the value for the current site and
+				// falls back to the network-wide one older versions saved.
+				$value = get_user_option( 'tidy_admin_menu_' . $key, get_current_user_id() );
+			} elseif ( isset( $role_config[ $key ] ) ) {
+				$value = $role_config[ $key ];
+			} else {
+				$value = get_option( 'tidy_admin_menu_' . $key, array() );
+			}
+			$config[ $key ] = is_array( $value ) ? $value : array();
+		}
+
+		return $config;
+	}
+
+	/**
+	 * Store a configuration.
+	 *
+	 * @param string $apply_to 'all', 'user' or 'role'.
+	 * @param string $role     Role slug, for role mode.
+	 * @param array  $config   Array with 'order', 'hidden' and 'hidden_submenus' keys.
+	 */
+	public static function save_config( $apply_to, $role, $config ) {
+		if ( 'role' === $apply_to && '' !== $role ) {
+			update_option( 'tidy_admin_menu_role_' . $role, $config, false );
+			return;
+		}
+
+		foreach ( array( 'order', 'hidden', 'hidden_submenus' ) as $key ) {
+			if ( 'user' === $apply_to ) {
+				// User meta is shared by every site in a network, so save per site there.
+				update_user_option( get_current_user_id(), 'tidy_admin_menu_' . $key, $config[ $key ], ! is_multisite() );
+			} else {
+				update_option( 'tidy_admin_menu_' . $key, $config[ $key ], false );
+			}
+		}
+	}
+
+	/**
+	 * Reset a configuration to the WordPress default menu.
+	 *
+	 * @param string $apply_to 'all', 'user' or 'role'.
+	 * @param string $role     Role slug, for role mode.
+	 */
+	public static function reset_config( $apply_to, $role = '' ) {
+		// Saving an empty configuration rather than deleting it: a role would
+		// otherwise go back to the "All users" menu, and a multisite user to
+		// the network-wide menu older versions saved.
+		self::save_config(
+			$apply_to,
+			$role,
+			array(
+				'order'           => array(),
+				'hidden'          => array(),
+				'hidden_submenus' => array(),
+			)
+		);
+	}
+
+	/**
+	 * Normalize a menu slug for comparison.
+	 *
+	 * WordPress registers some slugs with HTML entities
+	 * ("edit-tags.php?taxonomy=x&amp;post_type=y"), but the browser sends them
+	 * back decoded. Customizer slugs also carry a return URL that changes with
+	 * every page, so that argument is dropped. The others stay, because they
+	 * tell Customize, Header and Background apart.
+	 *
+	 * @param string $slug Menu slug.
+	 * @return string Normalized slug.
+	 */
+	public static function normalize_slug( $slug ) {
+		$slug = html_entity_decode( (string) $slug, ENT_QUOTES, 'UTF-8' );
+
+		if ( preg_match( '/^customize\.php(\?|$)/', $slug ) ) {
+			wp_parse_str( (string) wp_parse_url( $slug, PHP_URL_QUERY ), $args );
+			unset( $args['return'] );
+			$slug = 'customize.php' . ( $args ? '?' . http_build_query( $args, '', '&' ) : '' );
+		}
+
+		return $slug;
+	}
+
+	/**
+	 * Whether this plugin added the given separator to the current menu.
+	 *
+	 * @param string $slug Separator slug.
+	 * @return bool
+	 */
+	public static function is_added_separator( $slug ) {
+		return in_array( $slug, self::$added_separators, true );
 	}
 
 	/**
@@ -235,9 +298,20 @@ class Menu_Manager {
 		$processed = array();
 
 		// Add items from custom order that exist in the menu.
+		// WordPress sorts by the raw slug, so return that, not the normalized one.
+		$raw_slugs = array();
+		foreach ( $complete_menu_order as $item ) {
+			$raw_slugs[ self::normalize_slug( $item ) ] = $item;
+		}
 		foreach ( $custom_order as $item ) {
-			if ( in_array( $item, $complete_menu_order, true ) || strpos( $item, 'separator' ) === 0 ) {
-				$new_order[]          = $item;
+			$key = self::normalize_slug( $item );
+			if ( isset( $raw_slugs[ $key ] ) ) {
+				$item = $raw_slugs[ $key ];
+			} elseif ( strpos( $item, 'separator' ) !== 0 ) {
+				continue;
+			}
+			if ( ! isset( $processed[ $item ] ) ) {
+				$new_order[]        = $item;
 				$processed[ $item ] = true;
 			}
 		}
@@ -245,8 +319,9 @@ class Menu_Manager {
 		// Add remaining items that weren't in custom order.
 		// These retain their original relative order from the menu.
 		foreach ( $complete_menu_order as $item ) {
-			if ( '' !== $item && ! isset( $processed[ $item ] ) ) {
-				$new_order[] = $item;
+			if ( ! isset( $processed[ $item ] ) ) {
+				$new_order[]        = $item;
+				$processed[ $item ] = true;
 			}
 		}
 
@@ -293,6 +368,8 @@ class Menu_Manager {
 				// Add separator at a high position temporarily.
 				$position        = 500 + (int) filter_var( $separator, FILTER_SANITIZE_NUMBER_INT );
 				$menu[ $position ] = array( '', 'read', $separator, '', 'wp-menu-separator' );
+
+				self::$added_separators[] = $separator;
 			}
 		}
 
@@ -301,14 +378,15 @@ class Menu_Manager {
 		$position     = 1;
 		$menu_by_slug = array();
 
-		// Index menu items by slug for quick lookup.
+		// Index menu items by slug for quick lookup. Two plugins can register the
+		// same slug, so each slug holds a list.
 		// Items with empty slugs (e.g., ACF options pages without menu_slug) can't
 		// be ordered, but must stay in the menu, so keep them with the remaining items.
 		// Preserve original position for items not in custom order.
 		$unslugged = array();
 		foreach ( $menu as $key => $item ) {
 			if ( isset( $item[2] ) && '' !== $item[2] ) {
-				$menu_by_slug[ $item[2] ] = array(
+				$menu_by_slug[ self::normalize_slug( $item[2] ) ][] = array(
 					'item'              => $item,
 					'original_position' => $key,
 				);
@@ -322,17 +400,20 @@ class Menu_Manager {
 
 		// Add items from custom order first.
 		foreach ( $custom_order as $slug ) {
+			$slug = self::normalize_slug( $slug );
 			if ( isset( $menu_by_slug[ $slug ] ) ) {
-				$new_menu[ $position ] = $menu_by_slug[ $slug ]['item'];
+				foreach ( $menu_by_slug[ $slug ] as $data ) {
+					$new_menu[ $position ] = $data['item'];
+					$position++;
+				}
 				unset( $menu_by_slug[ $slug ] );
-				$position++;
 			}
 		}
 
 		// Sort remaining items by their original position before adding.
-		$menu_by_slug = array_merge( array_values( $menu_by_slug ), $unslugged );
+		$remaining = array_merge( $unslugged, ...array_values( $menu_by_slug ) );
 		usort(
-			$menu_by_slug,
+			$remaining,
 			function ( $a, $b ) {
 				// Positions can be decimal strings like "26.5", which subtraction would truncate.
 				return (float) $a['original_position'] <=> (float) $b['original_position'];
@@ -340,7 +421,7 @@ class Menu_Manager {
 		);
 
 		// Add remaining items that weren't in custom order, preserving their relative order.
-		foreach ( $menu_by_slug as $slug => $data ) {
+		foreach ( $remaining as $data ) {
 			$new_menu[ $position ] = $data['item'];
 			$position++;
 		}
@@ -361,6 +442,8 @@ class Menu_Manager {
 			return;
 		}
 
+		$hidden = array_map( array( __CLASS__, 'normalize_slug' ), $hidden );
+
 		// Check for Show All toggle via cookie/session (client-side handles this).
 		// The actual hiding is done via CSS when Show All is not active.
 		// We add a data attribute to hidden items for CSS targeting.
@@ -369,7 +452,7 @@ class Menu_Manager {
 			if ( ! isset( $item[2] ) || '' === $item[2] ) {
 				continue;
 			}
-			if ( in_array( $item[2], $hidden, true ) ) {
+			if ( in_array( self::normalize_slug( $item[2] ), $hidden, true ) ) {
 				// Add a class to mark as hidden by Tidy Admin Menu.
 				if ( ! isset( $menu[ $key ][4] ) ) {
 					$menu[ $key ][4] = '';
@@ -380,101 +463,85 @@ class Menu_Manager {
 	}
 
 	/**
-	 * Remove submenu items based on settings.
+	 * Hide submenu items based on settings.
+	 *
+	 * Items get a CSS class and stay in $submenu. WordPress uses $submenu to
+	 * work out a plugin page's parent, so removing an item makes its page
+	 * unreachable. It also links a parent to its first submenu item, so removing
+	 * that one would repoint the parent (e.g. Posts to Add New).
 	 */
-	public function remove_submenu_items() {
-		// Don't remove submenus on the settings page — all items must remain
-		// visible so the user can manage them.
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( isset( $_GET['page'] ) && 'tidy-admin-menu' === $_GET['page'] ) {
+	public function hide_submenu_items() {
+		global $submenu;
+
+		if ( ! is_array( $submenu ) ) {
 			return;
 		}
-
-		global $submenu;
 
 		$settings = get_option( 'tidy_admin_menu_settings', array() );
 
-		// Track what the hardcoded options already hide, to avoid double-removal.
-		$already_hidden = array();
-
-		if ( ! empty( $settings['hide_theme_editor'] ) ) {
-			remove_submenu_page( 'themes.php', 'theme-editor.php' );
-			$already_hidden['themes.php']['theme-editor.php'] = true;
-		}
-
-		if ( ! empty( $settings['hide_plugin_editor'] ) ) {
-			remove_submenu_page( 'plugins.php', 'plugin-editor.php' );
-			$already_hidden['plugins.php']['plugin-editor.php'] = true;
-		}
-
-		if ( ! empty( $settings['hide_available_tools'] ) ) {
-			remove_submenu_page( 'tools.php', 'tools.php' );
-			$already_hidden['tools.php']['tools.php'] = true;
-		}
-
-		if ( ! empty( $settings['hide_privacy'] ) ) {
-			remove_submenu_page( 'options-general.php', 'options-privacy.php' );
-			$already_hidden['options-general.php']['options-privacy.php'] = true;
-		}
-
-		if ( ! empty( $settings['hide_customize'] ) ) {
-			// The Customizer slug includes query parameters (customize.php?return=...),
-			// so we match by prefix instead of using remove_submenu_page().
-			if ( isset( $submenu['themes.php'] ) ) {
-				foreach ( $submenu['themes.php'] as $key => $item ) {
-					if ( isset( $item[2] ) && strpos( $item[2], 'customize.php' ) === 0 ) {
-						unset( $submenu['themes.php'][ $key ] );
-						break;
-					}
-				}
+		// Build a lookup of parent slug => submenu slug => true.
+		$hidden = array();
+		foreach ( self::get_quick_hides() as $option => $quick_hide ) {
+			if ( ! empty( $settings[ $option ] ) ) {
+				$hidden[ $quick_hide['parent'] ][ $quick_hide['submenu'] ] = true;
 			}
-			$already_hidden['themes.php']['customize.php'] = true;
+		}
+		foreach ( $this->get_hidden_submenus() as $parent_slug => $submenu_slugs ) {
+			foreach ( (array) $submenu_slugs as $submenu_slug ) {
+				$hidden[ self::normalize_slug( $parent_slug ) ][ self::normalize_slug( $submenu_slug ) ] = true;
+			}
 		}
 
-		// Dynamic submenu hiding.
-		$hidden_submenus = $this->get_hidden_submenus();
-
-		if ( empty( $hidden_submenus ) || ! is_array( $submenu ) ) {
+		if ( empty( $hidden ) ) {
 			return;
 		}
 
-		foreach ( $hidden_submenus as $parent_slug => $submenu_slugs ) {
-			if ( ! is_array( $submenu_slugs ) || ! isset( $submenu[ $parent_slug ] ) ) {
+		foreach ( $submenu as $parent_slug => $submenu_items ) {
+			$parent_key = self::normalize_slug( $parent_slug );
+			if ( ! isset( $hidden[ $parent_key ] ) ) {
 				continue;
 			}
 
-			foreach ( $submenu_slugs as $submenu_slug ) {
-				// Skip if already handled by hardcoded options.
-				if ( isset( $already_hidden[ $parent_slug ][ $submenu_slug ] ) ) {
-					continue;
-				}
-
-				foreach ( $submenu[ $parent_slug ] as $key => $item ) {
-					if ( ! isset( $item[2] ) ) {
-						continue;
-					}
-
-					// Customize needs prefix matching (its slug carries a return URL).
-					$matches = 'customize.php' === $submenu_slug
-						? strpos( $item[2], 'customize.php' ) === 0
-						: $item[2] === $submenu_slug;
-
-					if ( ! $matches ) {
-						continue;
-					}
-
-					if ( array_key_first( $submenu[ $parent_slug ] ) === $key ) {
-						// WordPress links the parent to its first submenu item.
-						// Removing that item would repoint the parent (e.g. Posts
-						// to Add New), so hide it with CSS instead.
-						$submenu[ $parent_slug ][ $key ][4] = trim( ( isset( $item[4] ) ? $item[4] : '' ) . ' tidy-hidden-submenu' );
-					} else {
-						unset( $submenu[ $parent_slug ][ $key ] );
-					}
-					break;
+			foreach ( $submenu_items as $key => $item ) {
+				if ( isset( $item[2] ) && isset( $hidden[ $parent_key ][ self::normalize_slug( $item[2] ) ] ) ) {
+					$submenu[ $parent_slug ][ $key ][4] = trim( ( isset( $item[4] ) ? $item[4] : '' ) . ' tidy-hidden-submenu' );
 				}
 			}
 		}
+	}
+
+	/**
+	 * Get the submenu items behind the "Quick access" options.
+	 *
+	 * Block themes move both file editors to the Tools menu.
+	 *
+	 * @return array Associative array of option name => array with 'parent' and 'submenu' slugs.
+	 */
+	public static function get_quick_hides() {
+		$is_block_theme = function_exists( 'wp_is_block_theme' ) && wp_is_block_theme();
+
+		return array(
+			'hide_theme_editor'    => array(
+				'parent'  => $is_block_theme ? 'tools.php' : 'themes.php',
+				'submenu' => 'theme-editor.php',
+			),
+			'hide_plugin_editor'   => array(
+				'parent'  => $is_block_theme ? 'tools.php' : 'plugins.php',
+				'submenu' => 'plugin-editor.php',
+			),
+			'hide_available_tools' => array(
+				'parent'  => 'tools.php',
+				'submenu' => 'tools.php',
+			),
+			'hide_privacy'         => array(
+				'parent'  => 'options-general.php',
+				'submenu' => 'options-privacy.php',
+			),
+			'hide_customize'       => array(
+				'parent'  => 'themes.php',
+				'submenu' => 'customize.php',
+			),
+		);
 	}
 
 	/**
@@ -536,7 +603,7 @@ class Menu_Manager {
 			border-top: 1px solid #555;
 		}
 		#adminmenu .wp-submenu li.tidy-hidden-submenu {
-			display: none;
+			display: none !important;
 		}
 		<?php if ( $hide_collapse_menu ) : ?>
 		#collapse-menu {
@@ -740,7 +807,16 @@ class Menu_Manager {
 			// Check if it's a separator.
 			$is_separator = strpos( $class, 'wp-menu-separator' ) !== false;
 
-			$items[] = array(
+			$slug = self::normalize_slug( $slug );
+
+			// Items that share a slug can only be ordered and hidden together,
+			// so list them as one.
+			if ( isset( $items[ $slug ] ) ) {
+				$items[ $slug ]['title'] = self::join_titles( $items[ $slug ]['title'], $title );
+				continue;
+			}
+
+			$items[ $slug ] = array(
 				'slug'         => $slug,
 				'title'        => $title,
 				'icon'         => $icon,
@@ -749,7 +825,18 @@ class Menu_Manager {
 			);
 		}
 
-		return $items;
+		return array_values( $items );
+	}
+
+	/**
+	 * Join the titles of menu items that share a slug.
+	 *
+	 * @param string $titles Titles so far.
+	 * @param string $title  Title to add.
+	 * @return string Joined titles, without repeats.
+	 */
+	private static function join_titles( $titles, $title ) {
+		return implode( ' / ', array_unique( array_filter( array_merge( explode( ' / ', $titles ), array( $title ) ) ) ) );
 	}
 
 	/**
@@ -793,10 +880,8 @@ class Menu_Manager {
 					}
 				}
 
-				// Normalize Customize slug (strip query parameters).
-				if ( strpos( $slug, 'customize.php' ) === 0 ) {
-					$slug = 'customize.php';
-				}
+				$slug       = self::normalize_slug( $slug );
+				$parent_key = self::normalize_slug( $parent );
 
 				// Clean title (remove notification bubbles and HTML).
 				$title = preg_replace( '/[\s\xC2\xA0]?<span[^>]*>.*?<\/span>/su', '', $title );
@@ -808,11 +893,12 @@ class Menu_Manager {
 					continue;
 				}
 
-				if ( ! isset( $items[ $parent ] ) ) {
-					$items[ $parent ] = array();
+				if ( isset( $items[ $parent_key ][ $slug ] ) ) {
+					$items[ $parent_key ][ $slug ]['title'] = self::join_titles( $items[ $parent_key ][ $slug ]['title'], $title );
+					continue;
 				}
 
-				$items[ $parent ][] = array(
+				$items[ $parent_key ][ $slug ] = array(
 					'slug'       => $slug,
 					'title'      => $title,
 					'capability' => $capability,
@@ -820,7 +906,7 @@ class Menu_Manager {
 			}
 		}
 
-		return $items;
+		return array_map( 'array_values', $items );
 	}
 
 	/**

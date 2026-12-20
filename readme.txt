@@ -2,9 +2,9 @@
 Contributors: dbrabyn
 Tags: admin menu, menu order, hide menu, admin customization, tidy admin menu
 Requires at least: 5.8
-Tested up to: 6.9
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.25
+Stable tag: 1.0.26
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -87,6 +87,22 @@ The toggle only appears if you have hidden at least one menu item.
 3. Hidden items revealed with visual indicator
 
 == Changelog ==
+
+= 1.0.26 =
+* Fixed: submenu items for custom post type and Media taxonomies can now be hidden
+* Fixed: hiding a submenu item under a plugin's own menu no longer makes its page unreachable
+* Fixed: in role mode, a role without its own menu now shows the "All users" menu it actually uses, and Reset restores the WordPress default
+* Fixed: importing a configuration now saves it to the mode named in the file, not the mode active before the import
+* Fixed: the Theme and Plugin File Editor quick access options now work with block themes
+* Fixed: Customize, Header and Background can now be hidden separately
+* Fixed: your own separators no longer appear in other role tabs
+* Fixed: menu items that share a slug no longer disappear once a custom order is saved
+* Fixed: on multisite, "Current user only" menus are now saved per site, and the network admin no longer shows a "More menu" button that does nothing
+* Fixed: dismissing the plugin conflict notice is now remembered
+* Changed: the quick access descriptions now say that they hide links and don't block file editing
+* Changed: hiding Available Tools no longer changes where the Tools menu links
+* Added the TIDY_ADMIN_MENU_GITHUB_TOKEN constant for authenticated update checks
+* Removed incorrect listbox roles from the settings list for screen readers
 
 = 1.0.25 =
 * Fixed: in role mode, saving a role no longer drops separators that only that role uses

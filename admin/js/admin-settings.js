@@ -320,7 +320,7 @@
 			this.separatorCount++;
 			var slug = 'separator' + this.separatorCount;
 
-			var html = '<li class="tidy-menu-item tidy-separator-item" data-slug="' + slug + '" role="option" tabindex="0">' +
+			var html = '<li class="tidy-menu-item tidy-separator-item" data-slug="' + slug + '" tabindex="0">' +
 				'<span class="tidy-drag-handle" aria-hidden="true">' +
 					'<span class="dashicons dashicons-menu"></span>' +
 				'</span>' +
@@ -569,7 +569,14 @@
 				.done( function( response ) {
 					if ( response.success ) {
 						self.updateStatus( 'saved' );
-						window.location.reload();
+						if ( response.data.role ) {
+							// Show the role the configuration went into.
+							var url = new URL( window.location.href );
+							url.searchParams.set( 'role', response.data.role );
+							window.location.assign( url );
+						} else {
+							window.location.reload();
+						}
 					} else {
 						self.updateStatus( 'error' );
 						alert( ( response.data && response.data.message ) || tidyAdminMenu.strings.error );
@@ -618,11 +625,11 @@
 		 * Hardcoded checkbox to submenu item mappings.
 		 */
 		hardcodedMappings: {
-			'tidy-hide-theme-editor': { parent: 'themes.php', submenu: 'theme-editor.php' },
-			'tidy-hide-plugin-editor': { parent: 'plugins.php', submenu: 'plugin-editor.php' },
-			'tidy-hide-available-tools': { parent: 'tools.php', submenu: 'tools.php' },
-			'tidy-hide-privacy': { parent: 'options-general.php', submenu: 'options-privacy.php' },
-			'tidy-hide-customize': { parent: 'themes.php', submenu: 'customize.php' }
+			'tidy-hide-theme-editor': tidyAdminMenu.quickHides.hide_theme_editor,
+			'tidy-hide-plugin-editor': tidyAdminMenu.quickHides.hide_plugin_editor,
+			'tidy-hide-available-tools': tidyAdminMenu.quickHides.hide_available_tools,
+			'tidy-hide-privacy': tidyAdminMenu.quickHides.hide_privacy,
+			'tidy-hide-customize': tidyAdminMenu.quickHides.hide_customize
 		},
 
 		/**

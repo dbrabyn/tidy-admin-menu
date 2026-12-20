@@ -3,7 +3,7 @@
  * Plugin Name: Tidy Admin Menu
  * Plugin URI: https://github.com/dbrabyn/tidy-admin-menu
  * Description: Declutter your WordPress dashboard by sorting and hiding admin menu items with a simple Show All toggle.
- * Version: 1.0.25
+ * Version: 1.0.26
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: David Brabyn
@@ -41,10 +41,16 @@ $tidy_admin_menu_update_checker = PucFactory::buildUpdateChecker(
 // Set the branch that contains the stable release.
 $tidy_admin_menu_update_checker->setBranch( 'main' );
 
-// Use the existing GitHub token from wp-config.php to avoid API rate limits.
-if ( defined( 'PLL_ACF_SYNC_GITHUB_TOKEN' ) && is_string( PLL_ACF_SYNC_GITHUB_TOKEN ) && '' !== PLL_ACF_SYNC_GITHUB_TOKEN ) {
-	$tidy_admin_menu_update_checker->setAuthentication( PLL_ACF_SYNC_GITHUB_TOKEN );
+// Optional GitHub token from wp-config.php, to avoid API rate limits.
+// PLL_ACF_SYNC_GITHUB_TOKEN is the name used up to 1.0.25, kept for sites that still set it.
+foreach ( array( 'TIDY_ADMIN_MENU_GITHUB_TOKEN', 'PLL_ACF_SYNC_GITHUB_TOKEN' ) as $tidy_admin_menu_token_constant ) {
+	$tidy_admin_menu_token = defined( $tidy_admin_menu_token_constant ) ? constant( $tidy_admin_menu_token_constant ) : '';
+	if ( is_string( $tidy_admin_menu_token ) && '' !== $tidy_admin_menu_token ) {
+		$tidy_admin_menu_update_checker->setAuthentication( $tidy_admin_menu_token );
+		break;
+	}
 }
+unset( $tidy_admin_menu_token_constant, $tidy_admin_menu_token );
 
 /**
  * Load plugin textdomain for translations.
@@ -157,8 +163,19 @@ function tidy_admin_menu_conflict_notice() {
 	}
 
 	$plugin_list = implode( ', ', $active_conflicts );
+
+	// Dismissing covers the plugins listed at the time. A new conflict shows the notice again.
+	if ( get_user_meta( get_current_user_id(), 'tidy_admin_menu_dismissed_conflicts', true ) === $plugin_list ) {
+		return;
+	}
+
+	$dismiss_data = array(
+		'action'  => 'tidy_dismiss_conflicts',
+		'nonce'   => wp_create_nonce( 'tidy_dismiss_conflicts' ),
+		'plugins' => $plugin_list,
+	);
 	?>
-	<div class="notice notice-warning is-dismissible">
+	<div class="notice notice-warning is-dismissible" id="tidy-conflict-notice">
 		<p>
 			<strong><?php esc_html_e( 'Tidy Admin Menu:', 'tidy-admin-menu' ); ?></strong>
 			<?php
@@ -175,6 +192,37 @@ function tidy_admin_menu_conflict_notice() {
 			?>
 		</p>
 	</div>
+	<script>
+	// WordPress adds the dismiss button after load, so listen on the notice.
+	document.getElementById( 'tidy-conflict-notice' ).addEventListener( 'click', function( e ) {
+		if ( e.target.closest( '.notice-dismiss' ) ) {
+			fetch( ajaxurl, {
+				method: 'POST',
+				credentials: 'same-origin',
+				keepalive: true,
+				body: new URLSearchParams( <?php echo wp_json_encode( $dismiss_data ); ?> )
+			} );
+		}
+	} );
+	</script>
 	<?php
 }
 add_action( 'admin_notices', 'tidy_admin_menu_conflict_notice' );
+
+/**
+ * Remember that the current user dismissed the conflict notice.
+ *
+ * @since 1.0.26
+ */
+function tidy_admin_menu_dismiss_conflicts() {
+	check_ajax_referer( 'tidy_dismiss_conflicts', 'nonce' );
+
+	if ( ! current_user_can( 'activate_plugins' ) ) {
+		wp_send_json_error();
+	}
+
+	$plugins = isset( $_POST['plugins'] ) ? sanitize_text_field( wp_unslash( $_POST['plugins'] ) ) : '';
+	update_user_meta( get_current_user_id(), 'tidy_admin_menu_dismissed_conflicts', $plugins );
+	wp_send_json_success();
+}
+add_action( 'wp_ajax_tidy_dismiss_conflicts', 'tidy_admin_menu_dismiss_conflicts' );

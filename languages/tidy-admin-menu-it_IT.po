@@ -3,9 +3,9 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Tidy Admin Menu 1.0.25\n"
+"Project-Id-Version: Tidy Admin Menu 1.0.26\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/tidy-admin-menu\n"
-"POT-Creation-Date: 2026-10-15T18:09:01+00:00\n"
+"POT-Creation-Date: 2026-12-20T12:37:58+00:00\n"
 "PO-Revision-Date: 2026-02-14T17:00:00+00:00\n"
 "Last-Translator: Claude AI\n"
 "Language-Team: Italian\n"
@@ -19,7 +19,7 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: tidy-admin-menu.php includes/class-admin-settings.php:40
-#: includes/class-admin-settings.php:41 includes/class-admin-settings.php:277
+#: includes/class-admin-settings.php:41 includes/class-admin-settings.php:256
 msgid "Tidy Admin Menu"
 msgstr "Tidy Admin Menu"
 
@@ -30,12 +30,8 @@ msgstr "https://github.com/dbrabyn/tidy-admin-menu"
 
 #. Description of the plugin
 #: tidy-admin-menu.php
-msgid ""
-"Declutter your WordPress dashboard by sorting and hiding admin menu items "
-"with a simple Show All toggle."
-msgstr ""
-"Riordina la tua bacheca WordPress ordinando e nascondendo le voci del menu "
-"di amministrazione con un semplice pulsante Mostra tutto."
+msgid "Declutter your WordPress dashboard by sorting and hiding admin menu items with a simple Show All toggle."
+msgstr "Riordina la tua bacheca WordPress ordinando e nascondendo le voci del menu di amministrazione con un semplice pulsante Mostra tutto."
 
 #. Author of the plugin
 #: tidy-admin-menu.php
@@ -47,276 +43,239 @@ msgstr "David Brabyn"
 msgid "https://9wdigital.com"
 msgstr "https://9wdigital.com"
 
-#: includes/class-admin-settings.php:123
+#: includes/class-admin-settings.php:124
 msgid "Unsaved changes"
 msgstr "Modifiche non salvate"
 
-#: includes/class-admin-settings.php:124
+#: includes/class-admin-settings.php:125
 msgid "Saving..."
 msgstr "Salvataggio in corso…"
 
-#: includes/class-admin-settings.php:125
+#: includes/class-admin-settings.php:126
 msgid "Saved"
 msgstr "Salvato"
 
-#: includes/class-admin-settings.php:126
+#: includes/class-admin-settings.php:127
 msgid "Error saving. Please try again."
 msgstr "Errore durante il salvataggio. Riprova."
 
-#: includes/class-admin-settings.php:127 includes/class-admin-settings.php:379
+#: includes/class-admin-settings.php:128 includes/class-admin-settings.php:362
 msgid "Separator"
 msgstr "Separatore"
 
-#: includes/class-admin-settings.php:128 includes/class-admin-settings.php:528
+#: includes/class-admin-settings.php:129 includes/class-admin-settings.php:512
 msgid "No file chosen"
 msgstr "Nessun file selezionato"
 
-#: includes/class-admin-settings.php:129
-msgid ""
-"Are you sure you want to reset the menu to default? This will restore the "
-"original WordPress menu order and show all hidden items."
-msgstr ""
-"Sei sicuro di voler ripristinare il menu ai valori predefiniti? Questo "
-"ripristinerà l'ordine originale del menu di WordPress e mostrerà tutte le "
-"voci nascoste."
+#: includes/class-admin-settings.php:130
+msgid "Are you sure you want to reset the menu to default? This will restore the original WordPress menu order and show all hidden items."
+msgstr "Sei sicuro di voler ripristinare il menu ai valori predefiniti? Questo ripristinerà l'ordine originale del menu di WordPress e mostrerà tutte le voci nascoste."
 
-#: includes/class-admin-settings.php:130 includes/class-ajax-handler.php:264
+#: includes/class-admin-settings.php:131 includes/class-ajax-handler.php:219
 msgid "Menu reset to default."
 msgstr "Menu ripristinato ai valori predefiniti."
 
-#: includes/class-admin-settings.php:131
+#: includes/class-admin-settings.php:132
 msgid "Error resetting menu. Please try again."
 msgstr "Errore durante il ripristino del menu. Riprova."
 
-#: includes/class-admin-settings.php:132
-msgid ""
-"You have unsaved changes. Are you sure you want to switch roles? Your "
-"changes will be lost."
-msgstr ""
-"Hai modifiche non salvate. Sei sicuro di voler cambiare ruolo? Le tue "
-"modifiche andranno perse."
-
 #: includes/class-admin-settings.php:133
-msgid ""
-"You have unsaved changes. Changing who these settings apply to reloads the "
-"page and your changes will be lost. Continue?"
-msgstr ""
-"Hai modifiche non salvate. Cambiare a chi si applicano queste impostazioni "
-"ricarica la pagina e le tue modifiche andranno perse. Continuare?"
+msgid "You have unsaved changes. Are you sure you want to switch roles? Your changes will be lost."
+msgstr "Hai modifiche non salvate. Sei sicuro di voler cambiare ruolo? Le tue modifiche andranno perse."
 
 #: includes/class-admin-settings.php:134
+msgid "You have unsaved changes. Changing who these settings apply to reloads the page and your changes will be lost. Continue?"
+msgstr "Hai modifiche non salvate. Cambiare a chi si applicano queste impostazioni ricarica la pagina e le tue modifiche andranno perse. Continuare?"
+
+#: includes/class-admin-settings.php:135
 msgid "Please select a file to import."
 msgstr "Seleziona un file da importare."
 
-#: includes/class-admin-settings.php:135 includes/class-admin-settings.php:382
+#: includes/class-admin-settings.php:136 includes/class-admin-settings.php:365
 msgid "Remove separator"
 msgstr "Rimuovi separatore"
 
 #. translators: %d: number of hidden submenu items
-#: includes/class-admin-settings.php:137 includes/class-admin-settings.php:412
+#: includes/class-admin-settings.php:138 includes/class-admin-settings.php:395
 #, php-format
 msgid "%d hidden"
 msgstr "%d nascosti"
 
-#: includes/class-admin-settings.php:138 includes/class-admin-settings.php:431
+#: includes/class-admin-settings.php:139 includes/class-admin-settings.php:414
 msgid "Hide all"
 msgstr "Nascondi tutto"
 
-#: includes/class-admin-settings.php:139 includes/class-admin-settings.php:431
+#: includes/class-admin-settings.php:140 includes/class-admin-settings.php:414
 msgid "Show all"
 msgstr "Mostra tutto"
 
-#: includes/class-admin-settings.php:195
+#: includes/class-admin-settings.php:152
 msgid "You do not have permission to access this page."
 msgstr "Non hai i permessi per accedere a questa pagina."
 
-#: includes/class-admin-settings.php:278
-msgid ""
-"Drag and drop menu items to reorder. Uncheck items to hide them from the "
-"admin menu."
-msgstr ""
-"Trascina e rilascia le voci del menu per riordinarle. Deseleziona le voci "
-"per nasconderle dal menu di amministrazione."
+#: includes/class-admin-settings.php:257
+msgid "Drag and drop menu items to reorder. Uncheck items to hide them from the admin menu."
+msgstr "Trascina e rilascia le voci del menu per riordinarle. Deseleziona le voci per nasconderle dal menu di amministrazione."
 
-#: includes/class-admin-settings.php:282
-msgid ""
-"No users have a standard WordPress role, so there is no role to configure. "
-"Choose \"All users\" or \"Current user only\" under \"Apply settings to\"."
-msgstr ""
-"Nessun utente ha un ruolo standard di WordPress, quindi non c’è nessun ruolo "
-"da configurare. Scegli «Tutti gli utenti» o «Solo utente corrente» in "
-"«Applica impostazioni a»."
+#: includes/class-admin-settings.php:261
+msgid "No users have a standard WordPress role, so there is no role to configure. Choose \"All users\" or \"Current user only\" under \"Apply settings to\"."
+msgstr "Nessun utente ha un ruolo standard di WordPress, quindi non c’è nessun ruolo da configurare. Scegli «Tutti gli utenti» o «Solo utente corrente» in «Applica impostazioni a»."
+
+#: includes/class-admin-settings.php:267
+msgid "This role has no menu of its own yet, so it uses the \"All users\" menu shown here. Save to give it its own."
+msgstr "Questo ruolo non ha ancora un menu proprio, quindi usa il menu \"Tutti gli utenti\" mostrato qui. Salva per assegnargliene uno."
 
 #. translators: %s: comma-separated list of menu item names
-#: includes/class-admin-settings.php:292
+#: includes/class-admin-settings.php:277
 #, php-format
-msgid ""
-"The following menu items cannot be reordered because they are missing a menu "
-"slug: %s. The plugin or theme registering these items should specify a "
-"menu_slug parameter."
-msgstr ""
-"Le seguenti voci del menu non possono essere riordinate perché mancano di "
-"uno slug di menu: %s. Il plugin o il tema che registra queste voci dovrebbe "
-"specificare un parametro menu_slug."
+msgid "The following menu items cannot be reordered because they are missing a menu slug: %s. The plugin or theme registering these items should specify a menu_slug parameter."
+msgstr "Le seguenti voci del menu non possono essere riordinate perché mancano di uno slug di menu: %s. Il plugin o il tema che registra queste voci dovrebbe specificare un parametro menu_slug."
 
-#: includes/class-admin-settings.php:303
+#: includes/class-admin-settings.php:288
 msgid "Role configuration tabs"
 msgstr "Schede di configurazione per ruolo"
 
-#: includes/class-admin-settings.php:319
+#: includes/class-admin-settings.php:304
 msgid "No users with this role"
 msgstr "Nessun utente con questo ruolo"
 
-#: includes/class-admin-settings.php:336
+#: includes/class-admin-settings.php:321
 msgid "Toggle All Menu Items"
 msgstr "Mostra/nascondi tutte le voci del menu"
 
-#: includes/class-admin-settings.php:340
+#: includes/class-admin-settings.php:325
 msgid "Add Separator"
 msgstr "Aggiungi separatore"
 
-#: includes/class-admin-settings.php:344
+#: includes/class-admin-settings.php:329
 msgid "Expand Submenus"
 msgstr "Espandi sottomenu"
 
-#: includes/class-admin-settings.php:348
+#: includes/class-admin-settings.php:333
 msgid "Admin menu items"
 msgstr "Voci del menu di amministrazione"
 
 #. translators: %s: Menu item title
-#: includes/class-admin-settings.php:392
+#: includes/class-admin-settings.php:375
 #, php-format
 msgid "Show %s in menu"
 msgstr "Mostra %s nel menu"
 
 #. translators: %s: Menu item title
-#: includes/class-admin-settings.php:420
+#: includes/class-admin-settings.php:403
 #, php-format
 msgid "Toggle submenus for %s"
 msgstr "Mostra/nascondi sottomenu di %s"
 
 #. translators: %s: Submenu item title
-#: includes/class-admin-settings.php:446
+#: includes/class-admin-settings.php:429
 #, php-format
 msgid "Show %s in submenu"
 msgstr "Mostra %s nel sottomenu"
 
-#: includes/class-admin-settings.php:461
+#: includes/class-admin-settings.php:444
 msgid "Tip: Use keyboard arrows with Alt key to reorder items."
-msgstr ""
-"Suggerimento: usa i tasti freccia con il tasto Alt per riordinare le voci."
+msgstr "Suggerimento: usa i tasti freccia con il tasto Alt per riordinare le voci."
 
-#: includes/class-admin-settings.php:467
+#: includes/class-admin-settings.php:451
 msgid "Hide \"Collapse menu\" toggle"
 msgstr "Nascondi il pulsante «Comprimi menu»"
 
-#: includes/class-admin-settings.php:470
+#: includes/class-admin-settings.php:454
 msgid "Quick access: recommended submenu hides"
 msgstr "Accesso rapido: sottomenu da nascondere consigliati"
 
-#: includes/class-admin-settings.php:475
+#: includes/class-admin-settings.php:459
+msgid "Tools → Theme File Editor"
+msgstr "Strumenti → Editor file del tema"
+
+#: includes/class-admin-settings.php:459
 msgid "Appearance → Theme File Editor"
 msgstr "Aspetto → Editor file del tema"
 
-#: includes/class-admin-settings.php:477
-msgid "Hides direct theme code editing — a common security recommendation."
-msgstr ""
-"Nasconde la modifica diretta del codice del tema — una raccomandazione di "
-"sicurezza comune."
+#: includes/class-admin-settings.php:461 includes/class-admin-settings.php:469
+msgid "Hides the menu link only. To block file editing, set DISALLOW_FILE_EDIT to true in wp-config.php."
+msgstr "Nasconde solo il link del menu. Per bloccare la modifica dei file, imposta DISALLOW_FILE_EDIT su true in wp-config.php."
 
-#: includes/class-admin-settings.php:483
+#: includes/class-admin-settings.php:467
+msgid "Tools → Plugin File Editor"
+msgstr "Strumenti → Editor file dei plugin"
+
+#: includes/class-admin-settings.php:467
 msgid "Plugins → Plugin File Editor"
 msgstr "Plugin → Editor file dei plugin"
 
-#: includes/class-admin-settings.php:485
-msgid "Hides direct plugin code editing — a common security recommendation."
-msgstr ""
-"Nasconde la modifica diretta del codice dei plugin — una raccomandazione di "
-"sicurezza comune."
-
-#: includes/class-admin-settings.php:491
+#: includes/class-admin-settings.php:475
 msgid "Tools → Available Tools"
 msgstr "Strumenti → Strumenti disponibili"
 
-#: includes/class-admin-settings.php:493
-msgid ""
-"Removes the mostly empty Available Tools page — rarely useful in modern "
-"WordPress."
-msgstr ""
-"Rimuove la pagina Strumenti disponibili, quasi vuota — raramente utile nel "
-"WordPress moderno."
+#: includes/class-admin-settings.php:477
+msgid "Hides the link to the mostly empty Available Tools page. The Tools menu itself still opens it."
+msgstr "Nasconde il link alla pagina Strumenti disponibili, quasi vuota. Il menu Strumenti continua ad aprirla."
 
-#: includes/class-admin-settings.php:499
+#: includes/class-admin-settings.php:483
 msgid "Settings → Privacy"
 msgstr "Impostazioni → Privacy"
 
-#: includes/class-admin-settings.php:501
-msgid ""
-"Hides the Privacy settings page — useful once your Privacy Policy page is "
-"already set."
-msgstr ""
-"Nasconde la pagina delle impostazioni Privacy — utile quando la pagina della "
-"Privacy Policy è già configurata."
+#: includes/class-admin-settings.php:485
+msgid "Hides the Privacy settings page — useful once your Privacy Policy page is already set."
+msgstr "Nasconde la pagina delle impostazioni Privacy — utile quando la pagina della Privacy Policy è già configurata."
 
-#: includes/class-admin-settings.php:507
+#: includes/class-admin-settings.php:491
 msgid "Appearance → Customize"
 msgstr "Aspetto → Personalizza"
 
-#: includes/class-admin-settings.php:509
+#: includes/class-admin-settings.php:493
 msgid "Hides the Customizer — useful for block themes that don't use it."
-msgstr ""
-"Nasconde il Personalizzatore — utile per i temi a blocchi che non lo "
-"utilizzano."
+msgstr "Nasconde il Personalizzatore — utile per i temi a blocchi che non lo utilizzano."
 
-#: includes/class-admin-settings.php:515 tidy-admin-menu.php:117
+#: includes/class-admin-settings.php:499 tidy-admin-menu.php:123
 msgid "Settings"
 msgstr "Impostazioni"
 
-#: includes/class-admin-settings.php:517
+#: includes/class-admin-settings.php:501
 msgid "Export / Import"
 msgstr "Esporta / Importa"
 
-#: includes/class-admin-settings.php:520
+#: includes/class-admin-settings.php:504
 msgid "Export Configuration"
 msgstr "Esporta configurazione"
 
-#: includes/class-admin-settings.php:526
+#: includes/class-admin-settings.php:510
 msgid "Choose File"
 msgstr "Scegli file"
 
-#: includes/class-admin-settings.php:530
+#: includes/class-admin-settings.php:514
 msgid "Import"
 msgstr "Importa"
 
-#: includes/class-admin-settings.php:537
+#: includes/class-admin-settings.php:521
 msgid "Apply settings to:"
 msgstr "Applica impostazioni a:"
 
-#: includes/class-admin-settings.php:540
+#: includes/class-admin-settings.php:524
 msgid "All users"
 msgstr "Tutti gli utenti"
 
-#: includes/class-admin-settings.php:544
+#: includes/class-admin-settings.php:528
 msgid "By role"
 msgstr "Per ruolo"
 
-#: includes/class-admin-settings.php:548
+#: includes/class-admin-settings.php:532
 msgid "Current user only"
 msgstr "Solo utente corrente"
 
-#: includes/class-admin-settings.php:556
+#: includes/class-admin-settings.php:540
 msgid "Save Settings"
 msgstr "Salva impostazioni"
 
-#: includes/class-admin-settings.php:565
+#: includes/class-admin-settings.php:549
 msgid "Reset to Default"
 msgstr "Ripristina valori predefiniti"
 
-#: includes/class-admin-settings.php:567
+#: includes/class-admin-settings.php:551
 msgid "Restore the original WordPress menu order and show all hidden items."
-msgstr ""
-"Ripristina l'ordine originale del menu di WordPress e mostra tutte le voci "
-"nascoste."
+msgstr "Ripristina l'ordine originale del menu di WordPress e mostra tutte le voci nascoste."
 
 #: includes/class-ajax-handler.php:39
 msgid "Security check failed."
@@ -326,85 +285,74 @@ msgstr "Verifica di sicurezza fallita."
 msgid "You do not have permission to perform this action."
 msgstr "Non hai i permessi per eseguire questa azione."
 
-#: includes/class-ajax-handler.php:136 includes/class-ajax-handler.php:149
-msgid "Invalid data format."
-msgstr "Formato dati non valido."
-
-#: includes/class-ajax-handler.php:171 includes/class-ajax-handler.php:249
-#: includes/class-ajax-handler.php:375
+#: includes/class-ajax-handler.php:129
 msgid "Invalid role specified."
 msgstr "Ruolo specificato non valido."
 
-#: includes/class-ajax-handler.php:206 includes/class-ajax-handler.php:229
+#: includes/class-ajax-handler.php:144 includes/class-ajax-handler.php:152
+msgid "Invalid data format."
+msgstr "Formato dati non valido."
+
+#: includes/class-ajax-handler.php:184 includes/class-ajax-handler.php:207
 msgid "Settings saved."
 msgstr "Impostazioni salvate."
 
-#: includes/class-ajax-handler.php:322
+#: includes/class-ajax-handler.php:261
 msgid "No configuration data provided."
 msgstr "Nessun dato di configurazione fornito."
 
-#: includes/class-ajax-handler.php:329
+#: includes/class-ajax-handler.php:268
 msgid "Invalid JSON format."
 msgstr "Formato JSON non valido."
 
-#: includes/class-ajax-handler.php:334
+#: includes/class-ajax-handler.php:273
 msgid "Invalid configuration format."
 msgstr "Formato di configurazione non valido."
 
-#: includes/class-ajax-handler.php:417
+#: includes/class-ajax-handler.php:292 includes/class-ajax-handler.php:335
 msgid "Configuration imported successfully."
 msgstr "Configurazione importata con successo."
 
-#: includes/class-menu-manager.php:494
+#: includes/class-menu-manager.php:561
 msgid "Show hidden menu items"
 msgstr "Mostra le voci di menu nascoste"
 
-#: includes/class-menu-manager.php:495
+#: includes/class-menu-manager.php:562
 msgid "More menu"
 msgstr "Più menu"
 
-#: includes/class-menu-manager.php:496
+#: includes/class-menu-manager.php:563
 msgid "Less menu"
 msgstr "Meno menu"
 
-#: includes/class-menu-manager.php:916
+#: includes/class-menu-manager.php:1002
 msgid "Administrator"
 msgstr "Amministratore"
 
-#: includes/class-menu-manager.php:917
+#: includes/class-menu-manager.php:1003
 msgid "Editor"
 msgstr "Editore"
 
-#: includes/class-menu-manager.php:918
+#: includes/class-menu-manager.php:1004
 msgid "Author"
 msgstr "Autore"
 
-#: includes/class-menu-manager.php:919
+#: includes/class-menu-manager.php:1005
 msgid "Contributor"
 msgstr "Collaboratore"
 
-#: includes/class-menu-manager.php:920
+#: includes/class-menu-manager.php:1006
 msgid "Subscriber"
 msgstr "Sottoscrittore"
 
-#: tidy-admin-menu.php:163
+#: tidy-admin-menu.php:180
 msgid "Tidy Admin Menu:"
 msgstr "Tidy Admin Menu:"
 
 #. translators: %s: list of conflicting plugin names
-#: tidy-admin-menu.php:167
+#: tidy-admin-menu.php:184
 #, php-format
-msgid ""
-"The following plugin may conflict with admin menu ordering: %s. Consider "
-"deactivating it for best results."
-msgid_plural ""
-"The following plugins may conflict with admin menu ordering: %s. Consider "
-"deactivating them for best results."
-msgstr[0] ""
-"Il seguente plugin potrebbe entrare in conflitto con l'ordinamento del menu "
-"di amministrazione: %s. Considera di disattivarlo per ottenere risultati "
-"migliori."
-msgstr[1] ""
-"I seguenti plugin potrebbero entrare in conflitto con l'ordinamento del menu "
-"di amministrazione: %s. Considera di disattivarli per ottenere risultati "
-"migliori."
+msgid "The following plugin may conflict with admin menu ordering: %s. Consider deactivating it for best results."
+msgid_plural "The following plugins may conflict with admin menu ordering: %s. Consider deactivating them for best results."
+msgstr[0] "Il seguente plugin potrebbe entrare in conflitto con l'ordinamento del menu di amministrazione: %s. Considera di disattivarlo per ottenere risultati migliori."
+msgstr[1] "I seguenti plugin potrebbero entrare in conflitto con l'ordinamento del menu di amministrazione: %s. Considera di disattivarli per ottenere risultati migliori."

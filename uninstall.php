@@ -31,23 +31,15 @@ function tidy_admin_menu_uninstall() {
 		"DELETE FROM {$wpdb->options} WHERE option_name LIKE 'tidy_admin_menu_role_%'"
 	);
 
-	// Delete user meta for all users.
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-	$wpdb->delete(
-		$wpdb->usermeta,
-		array( 'meta_key' => 'tidy_admin_menu_order' )
-	);
-
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-	$wpdb->delete(
-		$wpdb->usermeta,
-		array( 'meta_key' => 'tidy_admin_menu_hidden' )
-	);
-
-	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-	$wpdb->delete(
-		$wpdb->usermeta,
-		array( 'meta_key' => 'tidy_admin_menu_hidden_submenus' )
+	// Delete user meta for all users. On multisite the keys carry a site
+	// prefix ("wp_2_tidy_admin_menu_order"), hence the leading wildcard.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+	$wpdb->query(
+		"DELETE FROM {$wpdb->usermeta}
+		WHERE meta_key LIKE '%tidy\_admin\_menu\_order'
+		OR meta_key LIKE '%tidy\_admin\_menu\_hidden'
+		OR meta_key LIKE '%tidy\_admin\_menu\_hidden\_submenus'
+		OR meta_key = 'tidy_admin_menu_dismissed_conflicts'"
 	);
 
 	// Clean up multisite if applicable.
